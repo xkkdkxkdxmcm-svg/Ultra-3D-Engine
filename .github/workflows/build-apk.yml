@@ -19,10 +19,16 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Android SDK Kurulumu
-        uses: android-actions/setup-android@v3
+      - name: Android SDK ve NDK Kurulumu
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1" "ndk;26.1.10909125"
 
       - name: Gradle Wrapper Oluştur ve Derle
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
