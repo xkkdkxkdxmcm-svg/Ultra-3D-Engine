@@ -10,21 +10,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Depoyu Klonla
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: JDK 17 Kurulumu
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Android SDK ve NDK Kurulumu
+      - name: Install Android SDK and NDK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
-          echo "Bulunan sdkmanager: $SDKMANAGER"
+          echo "Found sdkmanager: $SDKMANAGER"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
@@ -34,29 +34,22 @@ jobs:
             "cmake;3.22.1" \
             "ndk;26.1.10909125"
 
-      - name: Gradle Wrapper Hazırla ve APK Derle
+      - name: Build Debug APK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
-          if [ ! -f ./gradlew ]; then
-            if command -v gradle >/dev/null 2>&1; then
-              gradle wrapper --gradle-version 8.5
-            else
-              mkdir -p gradle/wrapper
-              cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
-distributionBase=GRADLE_USER_HOME
-distributionPath=wrapper/dists
-distributionUrl=https\://services.gradle.org/distributions/gradle-8.5-bin.zip
-zipStoreBase=GRADLE_USER_HOME
-zipStorePath=wrapper/dists
-EOF
-              curl -sSL -o gradlew https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradlew
-            fi
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          elif command -v gradle >/dev/null 2>&1; then
+            gradle assembleDebug
+          else
+            curl -sSL -o /tmp/gradle-8.5-bin.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
+            unzip -q /tmp/gradle-8.5-bin.zip -d /tmp/gradle
+            /tmp/gradle/gradle-8.5/bin/gradle assembleDebug
           fi
-          chmod +x gradlew
-          ./gradlew assembleDebug
 
-      - name: APK Dosyasını İndirilebilir Yap (Artifact)
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Ultra3DEngine-Android10-APK
